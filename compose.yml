@@ -1,0 +1,10 @@
+services:
+  app:
+    image: registry.digitalocean.com/kage/back-end-inspiration-board:latest
+    env_file:
+      - .env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped

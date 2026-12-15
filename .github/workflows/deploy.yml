@@ -101,13 +101,10 @@ jobs:
             DEPLOY_PATH="$HOME/${DEPLOY_PATH#\~/}"
             mkdir -p -- "$DEPLOY_PATH"
             cd "$DEPLOY_PATH"
-            
-            # Login to DigitalOcean Container Registry
+
             echo "$DO_ACCESS_TOKEN" | docker login "$DO_REGISTRY" -u "$DO_ACCESS_EMAIL" --password-stdin
-            
-            # Pull and run with compose
-            docker compose -f compose.yml down
-            docker compose -f compose.yml pull
-            docker compose -f compose.yml run --rm app flask --app app db upgrade
-            docker compose -f compose.yml up -d --remove-orphans
+
+            docker compose down
+            docker compose pull
+            docker compose up -d --remove-orphans
           DEPLOY_SCRIPT

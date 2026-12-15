@@ -64,11 +64,26 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
+
+      - name: Copy compose.yml to VPS
+        env:
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          scp -i ~/.ssh/deploy_key \
+            -o UserKnownHostsFile=~/.ssh/known_hosts \
+            -P "$VPS_PORT" \
+            compose.yml \
+            "$VPS_USER@$VPS_HOST:$DEPLOY_PATH/"
+
       - name: Deploy to VPS
         env:
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_USER: ${{ secrets.VPS_USER }}
           VPS_HOST: ${{ secrets.VPS_HOST }}
+          DO_ACCESS_EMAIL: ${{ secrets.DO_ACCESS_EMAIL }}
+          DO_ACCESS_TOKEN: ${{ secrets.DO_ACCESS_TOKEN }}
         run: |
           set -eu
           if [ -z "$DEPLOY_PATH" ]; then
@@ -80,13 +95,17 @@ jobs:
             -o UserKnownHostsFile=~/.ssh/known_hosts \
             -p "$VPS_PORT" \
             "$VPS_USER@$VPS_HOST" \
-            "DEPLOY_PATH_B64='$DEPLOY_PATH_B64' bash -s" <<'DEPLOY_SCRIPT'
+            "DEPLOY_PATH_B64='$DEPLOY_PATH_B64' DO_REGISTRY='$REGISTRY' bash -s" <<'DEPLOY_SCRIPT'
             set -eu
             DEPLOY_PATH="$(printf '%s' "$DEPLOY_PATH_B64" | base64 -d)"
             DEPLOY_PATH="$HOME/${DEPLOY_PATH#\~/}"
             mkdir -p -- "$DEPLOY_PATH"
             cd "$DEPLOY_PATH"
+            
+            # Login to DigitalOcean Container Registry
             echo "$DO_ACCESS_TOKEN" | docker login "$DO_REGISTRY" -u "$DO_ACCESS_EMAIL" --password-stdin
+            
+            # Pull and run with compose
             docker compose -f compose.yml pull
             docker compose -f compose.yml run --rm app flask --app app db upgrade
             docker compose -f compose.yml up -d --remove-orphans

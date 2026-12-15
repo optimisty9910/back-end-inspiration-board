@@ -106,6 +106,7 @@ jobs:
             echo "$DO_ACCESS_TOKEN" | docker login "$DO_REGISTRY" -u "$DO_ACCESS_EMAIL" --password-stdin
             
             # Pull and run with compose
+            docker compose -f compose.yml down
             docker compose -f compose.yml pull
             docker compose -f compose.yml run --rm app flask --app app db upgrade
             docker compose -f compose.yml up -d --remove-orphans

@@ -87,5 +87,6 @@ jobs:
             mkdir -p -- "$DEPLOY_PATH"
             cd "$DEPLOY_PATH"
             docker compose pull
+            docker compose run --rm app flask --app app db upgrade
             docker compose up -d --remove-orphans
           DEPLOY_SCRIPT

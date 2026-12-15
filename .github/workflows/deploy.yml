@@ -86,7 +86,11 @@ jobs:
             DEPLOY_PATH="$HOME/${DEPLOY_PATH#\~/}"
             mkdir -p -- "$DEPLOY_PATH"
             cd "$DEPLOY_PATH"
-            docker compose pull
-            docker compose run --rm app flask --app app db upgrade
-            docker compose up -d --remove-orphans
+            test -f compose.yml || {
+              echo "compose.yml not found in $DEPLOY_PATH"
+              exit 1
+            }
+            docker compose -f compose.yml pull
+            docker compose -f compose.yml run --rm app flask --app app db upgrade
+            docker compose -f compose.yml up -d --remove-orphans
           DEPLOY_SCRIPT

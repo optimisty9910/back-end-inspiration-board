@@ -1,6 +1,6 @@
 services:
   app:
-    image: registry.digitalocean.com/kage/back-end-inspiration-board:latest
+    image: registry.digitalocean.com/kage/back-end-inspiration-board:production
     env_file:
       - .env
     extra_hosts:

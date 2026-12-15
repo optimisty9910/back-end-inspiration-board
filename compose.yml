@@ -8,3 +8,10 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     restart: unless-stopped
+
+  # testenv:
+  #   build: .
+  #   command: sh test.sh
+  #   environment:
+  #     - SQLALCHEMY_TEST_DATABASE_URI=postgresql://postgres:postgres@postgres:5432/inspo_board
+  #     - FLASK_ENV=test

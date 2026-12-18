@@ -1,0 +1,38 @@
+from flask import abort, make_response
+
+from ..db import db
+
+
+def error_response(status, code, message):
+    abort(make_response({"code": code, "message": message}, status))
+
+
+def validate_model(cls, model_id):
+    try:
+        model_id = int(model_id)
+    except (TypeError, ValueError):
+        error_response(400, "invalid_id", f"{cls.__name__} id {model_id} is invalid.")
+
+    model = db.session.get(cls, model_id)
+    if model is None:
+        error_response(404, "not_found", f"{cls.__name__} {model_id} not found.")
+
+    return model
+
+
+def validate_required_strings(data, fields):
+    """Abort with 400 if any field is missing, not a string, or blank."""
+    if not isinstance(data, dict):
+        error_response(400, "invalid_body", "Request body must be a JSON object.")
+
+    missing = [
+        field
+        for field in fields
+        if not isinstance(data.get(field), str) or not data[field].strip()
+    ]
+    if missing:
+        error_response(
+            400,
+            "invalid_data",
+            f"Missing or blank required field(s): {', '.join(missing)}.",
+        )

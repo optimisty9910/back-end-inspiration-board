@@ -1,13 +1,7 @@
-from typing import TYPE_CHECKING
-
 from sqlalchemy import ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..db import db
-
-if TYPE_CHECKING:
-    from .card import Card
-    from .user import User
 
 
 class Like(db.Model):

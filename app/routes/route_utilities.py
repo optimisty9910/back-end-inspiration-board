@@ -1,10 +1,8 @@
 from flask import abort, make_response, request
 
+from ..constants import USER_EMAIL_HEADER
 from ..db import db
 from ..models.user import User
-
-# Until real login exists, the frontend sends the user's email in this header.
-USER_EMAIL_HEADER = "X-User-Email"
 
 
 def error_response(status, code, message):

@@ -3,9 +3,8 @@ from datetime import datetime
 from sqlalchemy import DateTime, ForeignKey, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from ..constants import MAX_MESSAGE_LENGTH
 from ..db import db
-
-MAX_MESSAGE_LENGTH = 40
 
 
 class Card(db.Model):

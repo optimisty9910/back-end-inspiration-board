@@ -1,8 +1,9 @@
 from flask import Blueprint, request
 
+from ..constants import MAX_MESSAGE_LENGTH
 from ..db import db
 from ..models.board import Board
-from ..models.card import MAX_MESSAGE_LENGTH, Card
+from ..models.card import Card
 from .route_utilities import error_response, validate_model, validate_required_strings
 
 bp = Blueprint("boards_bp", __name__, url_prefix="/boards")

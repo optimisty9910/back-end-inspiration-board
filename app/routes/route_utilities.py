@@ -42,6 +42,19 @@ def validate_required_strings(data, fields):
             f"Missing or blank required field(s): {', '.join(missing)}.",
         )
 
+def create_model(cls, model_data):
+    try:
+        new_model = cls.from_dict(model_data)
+    except KeyError as error:
+        # response = {"message": f"Invalid request: missing {error.args[0]}"}
+        response = {"details": "Invalid data"}
+        abort(make_response(response, 400))
+    
+    db.session.add(new_model)
+    db.session.commit()
+
+    return new_model.to_dict(), 201
+
 def update_model(model, updated_data):
     attributes = [attr.key for attr in inspect(model.__class__).mapper.column_attrs]
 

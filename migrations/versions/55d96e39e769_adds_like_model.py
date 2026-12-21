@@ -24,8 +24,7 @@ def upgrade():
     sa.Column('card_id', sa.Integer(), nullable=False),
     sa.ForeignKeyConstraint(['card_id'], ['card.id'], ),
     sa.ForeignKeyConstraint(['user_id'], ['user.id'], ),
-    sa.PrimaryKeyConstraint('id'),
-    sa.UniqueConstraint('user_id', 'card_id', name='uq_like_user_card')
+    sa.PrimaryKeyConstraint('id')
     )
     with op.batch_alter_table('card', schema=None) as batch_op:
         batch_op.drop_column('likes_count')

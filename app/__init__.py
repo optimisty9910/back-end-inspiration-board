@@ -1,7 +1,6 @@
 from flask import Flask
 from flask_cors import CORS
 import os
-# Import models, blueprints, and anything else needed to set up the app or database
 from .db import db, migrate
 from .models.board import Board
 from .models.card import Card

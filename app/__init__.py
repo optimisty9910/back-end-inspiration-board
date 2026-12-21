@@ -5,6 +5,7 @@ import os
 from .db import db, migrate
 from .models.board import Board
 from .models.card import Card
+from .models.user import User
 from .routes.board_routes import bp as boards_bp
 from .routes.card_routes import bp as cards_bp
 

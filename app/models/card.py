@@ -8,6 +8,7 @@ from ..db import db
 
 if TYPE_CHECKING:
     from .board import Board
+    from .user import User
 
 MAX_MESSAGE_LENGTH = 40
 
@@ -18,6 +19,8 @@ class Card(db.Model):
     likes_count: Mapped[int] = mapped_column(default=0)
     board_id: Mapped[int] = mapped_column(ForeignKey("board.id"))
     board: Mapped["Board"] = relationship(back_populates="cards")
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id"), nullable=True)
+    user: Mapped["User | None"] = relationship()
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -27,8 +30,7 @@ class Card(db.Model):
             "card_id": self.id,
             "message": self.message,
             "likes_count": self.likes_count,
-            # TODO: fill these in once users and login exist.
             "liked_by_me": False,
-            "user_id": None,
+            "user_id": self.user_id,
             "board_id": self.board_id,
         }

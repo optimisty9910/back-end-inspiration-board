@@ -1,6 +1,10 @@
-from flask import abort, make_response
+from flask import abort, make_response, request
 
 from ..db import db
+from ..models.user import User
+
+# Until real login exists, the frontend sends the user's email in this header.
+USER_EMAIL_HEADER = "X-User-Email"
 
 
 def error_response(status, code, message):
@@ -36,3 +40,23 @@ def validate_required_strings(data, fields):
             "invalid_data",
             f"Missing or blank required field(s): {', '.join(missing)}.",
         )
+
+
+def get_current_user():
+    """Return the user for the email in the X-User-Email header, creating them if new.
+
+    Temporary until real login exists: only this function will need to change.
+    """
+    email = request.headers.get(USER_EMAIL_HEADER, "").strip().lower()
+    if not email:
+        error_response(401, "not_logged_in", "You are not logged in.")
+    if "@" not in email:
+        error_response(400, "invalid_email", f"{email} is not a valid email.")
+
+    user = db.session.scalar(db.select(User).where(User.email == email))
+    if user is None:
+        user = User(email=email)
+        db.session.add(user)
+        db.session.commit()
+
+    return user

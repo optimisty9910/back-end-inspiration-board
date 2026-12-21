@@ -11,6 +11,10 @@ bp = Blueprint("cards_bp", __name__, url_prefix="/cards")
 def delete_card(card_id):
     # TODO: return 401 when not logged in (and 403 if only the author may delete), once auth is done.
     card = validate_model(Card, card_id)
+
+    # A like can't exist without its card, so remove the card's likes first.
+    for like in card.likes:
+        db.session.delete(like)
     db.session.delete(card)
     db.session.commit()
 

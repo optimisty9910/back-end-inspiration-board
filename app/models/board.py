@@ -13,9 +13,7 @@ class Board(db.Model):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
-    cards: Mapped[list["Card"]] = relationship(
-        back_populates="board", cascade="all, delete-orphan"
-    )
+    cards: Mapped[list["Card"]] = relationship(back_populates="board")
 
     def to_dict(self):
         return {

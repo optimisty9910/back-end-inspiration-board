@@ -1,3 +1,8 @@
+from app.db import db
+from app.models.like import Like
+from app.models.user import User
+
+
 def test_get_cards_for_board(client, one_card):
     response = client.get("/boards/1/cards")
 
@@ -51,6 +56,17 @@ def test_delete_card(client, one_card):
 
     assert response.status_code == 204
     assert client.get("/boards/1/cards").get_json() == []
+
+
+def test_delete_card_with_likes(client, one_card):
+    db.session.add(User(email="nada@example.com"))
+    db.session.add(Like(user_id=1, card_id=1))
+    db.session.commit()
+
+    response = client.delete("/cards/1")
+
+    assert response.status_code == 204
+    assert db.session.scalars(db.select(Like)).all() == []
 
 
 def test_delete_card_not_found(client):

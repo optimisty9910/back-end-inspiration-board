@@ -14,9 +14,7 @@ class Card(db.Model):
     board: Mapped["Board"] = relationship(back_populates="cards")
     user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id"), nullable=True)
     user: Mapped["User | None"] = relationship()
-    likes: Mapped[list["Like"]] = relationship(
-        back_populates="card", cascade="all, delete-orphan"
-    )
+    likes: Mapped[list["Like"]] = relationship(back_populates="card")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

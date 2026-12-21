@@ -21,7 +21,7 @@ def create_board():
     data = request.get_json(silent=True)
     validate_required_strings(data, ["title", "owner"])
 
-    board = Board(title=data["title"].strip(), owner=data["owner"].strip())
+    board = Board.from_dict(data)
     db.session.add(board)
     db.session.commit()
 
@@ -56,7 +56,7 @@ def create_card(board_id):
             f"Message must be {MAX_MESSAGE_LENGTH} characters or fewer.",
         )
 
-    card = Card(message=message, board=board)
+    card = Card.from_dict({"message": message, "board_id": board.id})
     db.session.add(card)
     db.session.commit()
 

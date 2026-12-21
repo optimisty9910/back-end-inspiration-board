@@ -29,6 +29,10 @@ class Card(db.Model):
             "board_id": self.board_id,
         }
 
+    @classmethod
+    def from_dict(cls, data):
+        return cls(message=data["message"].strip(), board_id=data["board_id"])
+
     def is_liked_by(self, user):
         if user is None:
             return False

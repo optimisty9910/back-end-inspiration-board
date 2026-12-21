@@ -20,4 +20,9 @@ class Board(db.Model):
             "board_id": self.id,
             "title": self.title,
             "owner": self.owner,
-            "created_at": self.created_at.isoformat(),}
+            "created_at": self.created_at.isoformat(),
+        }
+
+    @classmethod
+    def from_dict(cls, data):
+        return cls(title=data["title"].strip(), owner=data["owner"].strip())

@@ -73,3 +73,55 @@ def test_delete_card_not_found(client):
     response = client.delete("/cards/1")
 
     assert response.status_code == 404
+
+
+def test_like_card(client, one_card):
+    response = client.patch("/cards/1/like", headers={"X-User-Email": "nada@example.com"})
+
+    assert response.status_code == 200
+    assert response.get_json()["likes_count"] == 1
+    assert response.get_json()["liked_by_me"] is True
+
+
+def test_like_card_twice_unlikes(client, one_card):
+    headers = {"X-User-Email": "nada@example.com"}
+    client.patch("/cards/1/like", headers=headers)
+
+    response = client.patch("/cards/1/like", headers=headers)
+
+    assert response.status_code == 200
+    assert response.get_json()["likes_count"] == 0
+    assert response.get_json()["liked_by_me"] is False
+
+
+def test_like_card_by_two_users(client, one_card):
+    client.patch("/cards/1/like", headers={"X-User-Email": "nada@example.com"})
+
+    response = client.patch("/cards/1/like", headers={"X-User-Email": "ada@example.com"})
+
+    assert response.get_json()["likes_count"] == 2
+    assert response.get_json()["liked_by_me"] is True
+
+
+def test_unlike_removes_duplicate_likes(client, one_card):
+    db.session.add(User(email="nada@example.com"))
+    db.session.add(Like(user_id=1, card_id=1))
+    db.session.add(Like(user_id=1, card_id=1))
+    db.session.commit()
+
+    response = client.patch("/cards/1/like", headers={"X-User-Email": "nada@example.com"})
+
+    assert response.get_json()["likes_count"] == 0
+
+
+def test_like_card_not_logged_in(client, one_card):
+    response = client.patch("/cards/1/like")
+
+    assert response.status_code == 401
+    assert response.get_json()["code"] == "not_logged_in"
+
+
+def test_like_card_not_found(client):
+    response = client.patch("/cards/1/like", headers={"X-User-Email": "nada@example.com"})
+
+    assert response.status_code == 404

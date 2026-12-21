@@ -19,12 +19,17 @@ class Card(db.Model):
         DateTime(timezone=True), server_default=func.now()
     )
 
-    def to_dict(self):
+    def to_dict(self, user=None):
         return {
             "card_id": self.id,
             "message": self.message,
             "likes_count": len(self.likes),
-            "liked_by_me": False,
+            "liked_by_me": self.is_liked_by(user),
             "user_id": self.user_id,
             "board_id": self.board_id,
         }
+
+    def is_liked_by(self, user):
+        if user is None:
+            return False
+        return any(like.user_id == user.id for like in self.likes)

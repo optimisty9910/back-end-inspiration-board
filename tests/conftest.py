@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from app import create_app
 from app.db import db
 from app.models.board import Board
+from app.models.card import Card
 
 load_dotenv()
 
@@ -32,4 +33,10 @@ def client(app):
 @pytest.fixture
 def one_board(app):
     db.session.add(Board(title="Pick-me-up Quotes", owner="Ada L."))
+    db.session.commit()
+
+
+@pytest.fixture
+def one_card(app, one_board):
+    db.session.add(Card(message="You are a shining star", board_id=1))
     db.session.commit()

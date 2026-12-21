@@ -1,0 +1,17 @@
+from flask import Blueprint, Response
+
+from ..db import db
+from ..models.card import Card
+from .route_utilities import validate_model
+
+bp = Blueprint("cards_bp", __name__, url_prefix="/cards")
+
+
+@bp.delete("/<card_id>")
+def delete_card(card_id):
+    # TODO: return 401 when not logged in (and 403 if only the author may delete), once auth is done.
+    card = validate_model(Card, card_id)
+    db.session.delete(card)
+    db.session.commit()
+
+    return Response(status=204)

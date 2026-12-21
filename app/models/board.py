@@ -20,3 +20,10 @@ class Board(db.Model):
             "title": self.title,
             "owner": self.owner,
             "created_at": self.created_at.isoformat(),}
+
+    @classmethod
+    def from_dict(cls, record_data):
+        return cls(
+            title=record_data["title"],
+            owner=record_data["owner"]
+        )

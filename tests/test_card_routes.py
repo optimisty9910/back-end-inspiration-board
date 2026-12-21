@@ -125,3 +125,30 @@ def test_like_card_not_found(client):
     response = client.patch("/cards/1/like", headers={"X-User-Email": "nada@example.com"})
 
     assert response.status_code == 404
+
+
+def test_get_cards_shows_my_like(client, one_card):
+    headers = {"X-User-Email": "nada@example.com"}
+    client.patch("/cards/1/like", headers=headers)
+
+    response = client.get("/boards/1/cards", headers=headers)
+
+    assert response.get_json()[0]["likes_count"] == 1
+    assert response.get_json()[0]["liked_by_me"] is True
+
+
+def test_get_cards_someone_else_liked(client, one_card):
+    client.patch("/cards/1/like", headers={"X-User-Email": "nada@example.com"})
+
+    response = client.get("/boards/1/cards", headers={"X-User-Email": "ada@example.com"})
+
+    assert response.get_json()[0]["likes_count"] == 1
+    assert response.get_json()[0]["liked_by_me"] is False
+
+
+def test_get_cards_unknown_email_does_not_create_user(client, one_card):
+    response = client.get("/boards/1/cards", headers={"X-User-Email": "new@example.com"})
+
+    assert response.status_code == 200
+    assert response.get_json()[0]["liked_by_me"] is False
+    assert db.session.scalars(db.select(User)).all() == []

@@ -43,9 +43,9 @@ def validate_required_strings(data, fields):
 def get_current_user():
     """Return the user for the email in the X-User-Email header, creating them if new.
 
-    Temporary until real login exists: only this function will need to change.
+    Temporary until real login exists: only the helpers in this file will need to change.
     """
-    email = request.headers.get(USER_EMAIL_HEADER, "").strip().lower()
+    email = get_header_email()
     if not email:
         error_response(401, "not_logged_in", "You are not logged in.")
     if "@" not in email:
@@ -58,3 +58,18 @@ def get_current_user():
         db.session.commit()
 
     return user
+
+
+def find_current_user():
+    """For read routes: return the user from the header, or None.
+
+    Unlike get_current_user, it never fails and never creates a user.
+    """
+    email = get_header_email()
+    if not email:
+        return None
+    return db.session.scalar(db.select(User).where(User.email == email))
+
+
+def get_header_email():
+    return request.headers.get(USER_EMAIL_HEADER, "").strip().lower()

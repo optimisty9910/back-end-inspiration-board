@@ -4,7 +4,12 @@ from ..constants import MAX_MESSAGE_LENGTH
 from ..db import db
 from ..models.board import Board
 from ..models.card import Card
-from .route_utilities import error_response, validate_model, validate_required_strings
+from .route_utilities import (
+    error_response,
+    find_current_user,
+    validate_model,
+    validate_required_strings,
+)
 
 bp = Blueprint("boards_bp", __name__, url_prefix="/boards")
 
@@ -37,8 +42,9 @@ def get_one_board(board_id):
 @bp.get("/<board_id>/cards")
 def get_cards_for_board(board_id):
     board = validate_model(Board, board_id)
+    user = find_current_user()
     cards = sorted(board.cards, key=lambda card: card.id)
-    return [card.to_dict() for card in cards]
+    return [card.to_dict(user) for card in cards]
 
 
 @bp.post("/<board_id>/cards")

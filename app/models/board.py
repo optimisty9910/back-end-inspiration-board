@@ -14,7 +14,7 @@ class Board(db.Model):
         DateTime(timezone=True), server_default=func.now()
     )
     cards: Mapped[list["Card"]] = relationship(back_populates="board")
-
+    
     def to_dict(self):
         return {
             "board_id": self.id,

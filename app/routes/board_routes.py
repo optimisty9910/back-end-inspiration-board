@@ -1,10 +1,11 @@
-from flask import Blueprint, request
+from flask import Blueprint, Response, request
 
 from ..constants import MAX_MESSAGE_LENGTH, MAX_TITLE_LENGTH
 from ..db import db
 from ..models.board import Board
 from ..models.card import Card
 from .route_utilities import (
+    error_response,
     find_current_user,
     get_current_user,
     validate_max_length,
@@ -41,6 +42,25 @@ def create_board():
 def get_one_board(board_id):
     board = validate_model(Board, board_id)
     return board.to_dict()
+
+
+@bp.delete("/<board_id>")
+def delete_board(board_id):
+    user = get_current_user()
+    board = validate_model(Board, board_id)
+
+    if board.user_id != user.id:
+        error_response(403, "forbidden", "You can only delete your own boards.")
+
+    # Remove the board's cards and their likes first.
+    for card in board.cards:
+        for like in card.likes:
+            db.session.delete(like)
+        db.session.delete(card)
+    db.session.delete(board)
+    db.session.commit()
+
+    return Response(status=204)
 
 
 @bp.get("/<board_id>/cards")

@@ -27,3 +27,13 @@ This file lists the dependencies we anticipate are needed for the project.
 ## `.gitignore`
 
 This is a hidden file which lists specific files and file extension types that should be ignored by the git repo when looking for changed files to stage.
+
+## Sample data
+
+To fill your local database with sample users, boards, cards and likes, run:
+
+```
+python seed.py
+```
+
+It only adds what is missing, so it's safe to run more than once.

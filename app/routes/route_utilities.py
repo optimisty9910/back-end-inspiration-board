@@ -53,7 +53,7 @@ def get_current_user():
 
     user = db.session.scalar(db.select(User).where(User.email == email))
     if user is None:
-        user = User(email=email)
+        user = User.from_email(email)
         db.session.add(user)
         db.session.commit()
 

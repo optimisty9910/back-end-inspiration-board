@@ -12,11 +12,12 @@ def test_get_current_user_creates_new_user(app):
 
     assert user.id == 1
     assert user.email == "nada@example.com"
+    assert user.username == "nada"
     assert db.session.scalars(db.select(User)).all() == [user]
 
 
 def test_get_current_user_returns_existing_user(app):
-    db.session.add(User(email="nada@example.com"))
+    db.session.add(User.from_email("nada@example.com"))
     db.session.commit()
 
     with app.test_request_context(headers={"X-User-Email": " Nada@Example.com "}):

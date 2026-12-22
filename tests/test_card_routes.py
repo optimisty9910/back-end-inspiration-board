@@ -59,7 +59,7 @@ def test_delete_card(client, one_card):
 
 
 def test_delete_card_with_likes(client, one_card):
-    db.session.add(User(email="nada@example.com"))
+    db.session.add(User.from_email("nada@example.com"))
     db.session.add(Like(user_id=1, card_id=1))
     db.session.commit()
 
@@ -104,7 +104,7 @@ def test_like_card_by_two_users(client, one_card):
 
 
 def test_unlike_removes_duplicate_likes(client, one_card):
-    db.session.add(User(email="nada@example.com"))
+    db.session.add(User.from_email("nada@example.com"))
     db.session.add(Like(user_id=1, card_id=1))
     db.session.add(Like(user_id=1, card_id=1))
     db.session.commit()

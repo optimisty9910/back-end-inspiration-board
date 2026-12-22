@@ -7,6 +7,7 @@ from ..models.card import Card
 from .route_utilities import (
     error_response,
     find_current_user,
+    get_current_user,
     validate_model,
     validate_required_strings,
 )
@@ -23,10 +24,11 @@ def get_all_boards():
 
 @bp.post("")
 def create_board():
+    user = get_current_user()
     data = request.get_json(silent=True)
-    validate_required_strings(data, ["title", "owner"])
+    validate_required_strings(data, ["title"])
 
-    board = Board.from_dict(data)
+    board = Board.from_dict({"title": data["title"], "user_id": user.id})
     db.session.add(board)
     db.session.commit()
 

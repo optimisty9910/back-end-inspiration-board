@@ -7,6 +7,7 @@ from app import create_app
 from app.db import db
 from app.models.board import Board
 from app.models.card import Card
+from app.models.user import User
 
 load_dotenv()
 
@@ -32,7 +33,8 @@ def client(app):
 
 @pytest.fixture
 def one_board(app):
-    db.session.add(Board(title="Pick-me-up Quotes", owner="Ada L."))
+    owner = User.from_email("ada@example.com")
+    db.session.add(Board(title="Pick-me-up Quotes", user=owner))
     db.session.commit()
 
 

@@ -59,8 +59,7 @@ def test_delete_card(client, one_card):
 
 
 def test_delete_card_with_likes(client, one_card):
-    db.session.add(User.from_email("nada@example.com"))
-    db.session.add(Like(user_id=1, card_id=1))
+    db.session.add(Like(user=User.from_email("nada@example.com"), card_id=1))
     db.session.commit()
 
     response = client.delete("/cards/1")
@@ -97,16 +96,16 @@ def test_like_card_twice_unlikes(client, one_card):
 def test_like_card_by_two_users(client, one_card):
     client.patch("/cards/1/like", headers={"X-User-Email": "nada@example.com"})
 
-    response = client.patch("/cards/1/like", headers={"X-User-Email": "ada@example.com"})
+    response = client.patch("/cards/1/like", headers={"X-User-Email": "jie@example.com"})
 
     assert response.get_json()["likes_count"] == 2
     assert response.get_json()["liked_by_me"] is True
 
 
 def test_unlike_removes_duplicate_likes(client, one_card):
-    db.session.add(User.from_email("nada@example.com"))
-    db.session.add(Like(user_id=1, card_id=1))
-    db.session.add(Like(user_id=1, card_id=1))
+    nada = User.from_email("nada@example.com")
+    db.session.add(Like(user=nada, card_id=1))
+    db.session.add(Like(user=nada, card_id=1))
     db.session.commit()
 
     response = client.patch("/cards/1/like", headers={"X-User-Email": "nada@example.com"})
@@ -140,7 +139,7 @@ def test_get_cards_shows_my_like(client, one_card):
 def test_get_cards_someone_else_liked(client, one_card):
     client.patch("/cards/1/like", headers={"X-User-Email": "nada@example.com"})
 
-    response = client.get("/boards/1/cards", headers={"X-User-Email": "ada@example.com"})
+    response = client.get("/boards/1/cards", headers={"X-User-Email": "jie@example.com"})
 
     assert response.get_json()[0]["likes_count"] == 1
     assert response.get_json()[0]["liked_by_me"] is False
@@ -151,4 +150,4 @@ def test_get_cards_unknown_email_does_not_create_user(client, one_card):
 
     assert response.status_code == 200
     assert response.get_json()[0]["liked_by_me"] is False
-    assert db.session.scalars(db.select(User)).all() == []
+    assert db.session.scalar(db.select(User).where(User.email == "new@example.com")) is None

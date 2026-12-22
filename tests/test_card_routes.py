@@ -127,6 +127,74 @@ def test_delete_card_not_found(client):
     assert response.status_code == 404
 
 
+def test_edit_card(client, one_board):
+    card_id = nada_card(client)
+
+    response = client.patch(f"/cards/{card_id}", json={"message": "  Never give up  "}, headers=NADA)
+
+    assert response.status_code == 200
+    assert response.get_json()["message"] == "Never give up"
+    assert client.get("/boards/1/cards").get_json()[0]["message"] == "Never give up"
+
+
+def test_edit_card_keeps_likes(client, one_board):
+    card_id = nada_card(client)
+    client.patch(f"/cards/{card_id}/like", headers=NADA)
+
+    response = client.patch(f"/cards/{card_id}", json={"message": "Never give up"}, headers=NADA)
+
+    assert response.get_json()["likes_count"] == 1
+    assert response.get_json()["liked_by_me"] is True
+
+
+def test_edit_someone_elses_card(client, one_board):
+    card_id = nada_card(client)
+
+    response = client.patch(f"/cards/{card_id}", json={"message": "Hacked"}, headers=JIE)
+
+    assert response.status_code == 403
+    assert response.get_json()["code"] == "forbidden"
+    assert client.get("/boards/1/cards").get_json()[0]["message"] == "Keep going"
+
+
+def test_board_owner_cannot_edit_others_card(client, one_board):
+    card_id = nada_card(client)
+
+    response = client.patch(f"/cards/{card_id}", json={"message": "Changed"}, headers=ADA)
+
+    assert response.status_code == 403
+
+
+def test_edit_card_blank_message(client, one_board):
+    card_id = nada_card(client)
+
+    response = client.patch(f"/cards/{card_id}", json={"message": "   "}, headers=NADA)
+
+    assert response.status_code == 400
+
+
+def test_edit_card_message_too_long(client, one_board):
+    card_id = nada_card(client)
+
+    response = client.patch(f"/cards/{card_id}", json={"message": "a" * 41}, headers=NADA)
+
+    assert response.status_code == 400
+    assert client.get("/boards/1/cards").get_json()[0]["message"] == "Keep going"
+
+
+def test_edit_card_not_logged_in(client, one_card):
+    response = client.patch("/cards/1", json={"message": "Hello"})
+
+    assert response.status_code == 401
+    assert response.get_json()["code"] == "not_logged_in"
+
+
+def test_edit_card_not_found(client):
+    response = client.patch("/cards/1", json={"message": "Hello"}, headers=NADA)
+
+    assert response.status_code == 404
+
+
 def test_like_card(client, one_card):
     response = client.patch("/cards/1/like", headers={"X-User-Email": "nada@example.com"})
 

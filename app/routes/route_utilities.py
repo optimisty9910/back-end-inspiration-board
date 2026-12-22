@@ -46,6 +46,16 @@ def validate_required_strings(data, fields):
         )
 
 
+def validate_max_length(text, max_length, field):
+    """Abort with 400 if text is longer than max_length characters."""
+    if len(text) > max_length:
+        error_response(
+            400,
+            "invalid_data",
+            f"{field.capitalize()} must be {max_length} characters or fewer.",
+        )
+
+
 def get_current_user():
     """Return the user for the email in the X-User-Email header, creating them if new.
 

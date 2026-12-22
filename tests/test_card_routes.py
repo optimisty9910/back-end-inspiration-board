@@ -1,3 +1,6 @@
+import pytest
+from sqlalchemy.exc import IntegrityError
+
 from app.db import db
 from app.models.like import Like
 from app.models.user import User
@@ -65,8 +68,27 @@ def test_create_card_board_not_found(client):
     assert response.status_code == 404
 
 
-def test_delete_card(client, one_card):
-    response = client.delete("/cards/1")
+ADA = {"X-User-Email": "ada@example.com"}
+JIE = {"X-User-Email": "jie@example.com"}
+
+
+def nada_card(client):
+    """Nada adds a card to Ada's board and gets back its id."""
+    response = client.post("/boards/1/cards", json={"message": "Keep going"}, headers=NADA)
+    return response.get_json()["card_id"]
+
+
+def test_delete_own_card(client, one_board):
+    card_id = nada_card(client)
+
+    response = client.delete(f"/cards/{card_id}", headers=NADA)
+
+    assert response.status_code == 204
+    assert client.get("/boards/1/cards").get_json() == []
+
+
+def test_board_owner_can_delete_any_card(client, one_card):
+    response = client.delete("/cards/1", headers=ADA)
 
     assert response.status_code == 204
     assert client.get("/boards/1/cards").get_json() == []
@@ -76,14 +98,99 @@ def test_delete_card_with_likes(client, one_card):
     db.session.add(Like(user=User.from_email("nada@example.com"), card_id=1))
     db.session.commit()
 
-    response = client.delete("/cards/1")
+    response = client.delete("/cards/1", headers=ADA)
 
     assert response.status_code == 204
     assert db.session.scalars(db.select(Like)).all() == []
 
 
-def test_delete_card_not_found(client):
+def test_delete_someone_elses_card(client, one_board):
+    card_id = nada_card(client)
+
+    response = client.delete(f"/cards/{card_id}", headers=JIE)
+
+    assert response.status_code == 403
+    assert response.get_json()["code"] == "forbidden"
+    assert len(client.get("/boards/1/cards").get_json()) == 1
+
+
+def test_delete_card_not_logged_in(client, one_card):
     response = client.delete("/cards/1")
+
+    assert response.status_code == 401
+    assert response.get_json()["code"] == "not_logged_in"
+
+
+def test_delete_card_not_found(client):
+    response = client.delete("/cards/1", headers=NADA)
+
+    assert response.status_code == 404
+
+
+def test_edit_card(client, one_board):
+    card_id = nada_card(client)
+
+    response = client.patch(f"/cards/{card_id}", json={"message": "  Never give up  "}, headers=NADA)
+
+    assert response.status_code == 200
+    assert response.get_json()["message"] == "Never give up"
+    assert client.get("/boards/1/cards").get_json()[0]["message"] == "Never give up"
+
+
+def test_edit_card_keeps_likes(client, one_board):
+    card_id = nada_card(client)
+    client.patch(f"/cards/{card_id}/like", headers=NADA)
+
+    response = client.patch(f"/cards/{card_id}", json={"message": "Never give up"}, headers=NADA)
+
+    assert response.get_json()["likes_count"] == 1
+    assert response.get_json()["liked_by_me"] is True
+
+
+def test_edit_someone_elses_card(client, one_board):
+    card_id = nada_card(client)
+
+    response = client.patch(f"/cards/{card_id}", json={"message": "Hacked"}, headers=JIE)
+
+    assert response.status_code == 403
+    assert response.get_json()["code"] == "forbidden"
+    assert client.get("/boards/1/cards").get_json()[0]["message"] == "Keep going"
+
+
+def test_board_owner_cannot_edit_others_card(client, one_board):
+    card_id = nada_card(client)
+
+    response = client.patch(f"/cards/{card_id}", json={"message": "Changed"}, headers=ADA)
+
+    assert response.status_code == 403
+
+
+def test_edit_card_blank_message(client, one_board):
+    card_id = nada_card(client)
+
+    response = client.patch(f"/cards/{card_id}", json={"message": "   "}, headers=NADA)
+
+    assert response.status_code == 400
+
+
+def test_edit_card_message_too_long(client, one_board):
+    card_id = nada_card(client)
+
+    response = client.patch(f"/cards/{card_id}", json={"message": "a" * 41}, headers=NADA)
+
+    assert response.status_code == 400
+    assert client.get("/boards/1/cards").get_json()[0]["message"] == "Keep going"
+
+
+def test_edit_card_not_logged_in(client, one_card):
+    response = client.patch("/cards/1", json={"message": "Hello"})
+
+    assert response.status_code == 401
+    assert response.get_json()["code"] == "not_logged_in"
+
+
+def test_edit_card_not_found(client):
+    response = client.patch("/cards/1", json={"message": "Hello"}, headers=NADA)
 
     assert response.status_code == 404
 
@@ -116,15 +223,13 @@ def test_like_card_by_two_users(client, one_card):
     assert response.get_json()["liked_by_me"] is True
 
 
-def test_unlike_removes_duplicate_likes(client, one_card):
+def test_database_allows_one_like_per_user_per_card(client, one_card):
     nada = User.from_email("nada@example.com")
     db.session.add(Like(user=nada, card_id=1))
     db.session.add(Like(user=nada, card_id=1))
-    db.session.commit()
 
-    response = client.patch("/cards/1/like", headers={"X-User-Email": "nada@example.com"})
-
-    assert response.get_json()["likes_count"] == 0
+    with pytest.raises(IntegrityError):
+        db.session.commit()
 
 
 def test_like_card_not_logged_in(client, one_card):

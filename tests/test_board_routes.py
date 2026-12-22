@@ -10,6 +10,7 @@ def test_get_one_board(client, one_board):
 
     assert response.status_code == 200
     assert response.get_json()["title"] == "Pick-me-up Quotes"
+    assert response.get_json()["owner"] == "ada"
 
 
 def test_get_one_board_not_found(client):
@@ -19,13 +20,28 @@ def test_get_one_board_not_found(client):
 
 
 def test_create_board(client):
-    response = client.post("/boards", json={"title": "Affirmations", "owner": "Ada L."})
+    response = client.post(
+        "/boards",
+        json={"title": "Affirmations"},
+        headers={"X-User-Email": "nada@example.com"},
+    )
 
     assert response.status_code == 201
     assert response.get_json()["title"] == "Affirmations"
+    assert response.get_json()["owner"] == "nada"
+    assert response.get_json()["user_id"] == 1
 
 
 def test_create_board_blank_title(client):
-    response = client.post("/boards", json={"title": "", "owner": "Ada L."})
+    response = client.post(
+        "/boards", json={"title": ""}, headers={"X-User-Email": "nada@example.com"}
+    )
 
     assert response.status_code == 400
+
+
+def test_create_board_not_logged_in(client):
+    response = client.post("/boards", json={"title": "Affirmations"})
+
+    assert response.status_code == 401
+    assert response.get_json()["code"] == "not_logged_in"

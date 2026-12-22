@@ -1,0 +1,167 @@
+from app.db import db
+from app.models.like import Like
+from app.models.user import User
+
+NADA = {"X-User-Email": "nada@example.com"}
+
+
+def test_get_cards_for_board(client, one_card):
+    response = client.get("/boards/1/cards")
+
+    assert response.status_code == 200
+    assert response.get_json() == [
+        {
+            "card_id": 1,
+            "message": "You are a shining star",
+            "likes_count": 0,
+            "liked_by_me": False,
+            "user_id": None,
+            "board_id": 1,
+        }
+    ]
+
+
+def test_get_cards_board_not_found(client):
+    response = client.get("/boards/1/cards")
+
+    assert response.status_code == 404
+
+
+def test_create_card(client, one_board):
+    response = client.post(
+        "/boards/1/cards",
+        json={"message": "Effort won't betray you"},
+        headers={"X-User-Email": "nada@example.com"},
+    )
+
+    assert response.status_code == 201
+    assert response.get_json()["message"] == "Effort won't betray you"
+    assert response.get_json()["board_id"] == 1
+    assert response.get_json()["user_id"] == 2
+
+
+def test_create_card_not_logged_in(client, one_board):
+    response = client.post("/boards/1/cards", json={"message": "Hello"})
+
+    assert response.status_code == 401
+    assert response.get_json()["code"] == "not_logged_in"
+
+
+def test_create_card_blank_message(client, one_board):
+    response = client.post("/boards/1/cards", json={"message": ""}, headers=NADA)
+
+    assert response.status_code == 400
+
+
+def test_create_card_message_too_long(client, one_board):
+    response = client.post("/boards/1/cards", json={"message": "a" * 41}, headers=NADA)
+
+    assert response.status_code == 400
+
+
+def test_create_card_board_not_found(client):
+    response = client.post("/boards/1/cards", json={"message": "Hello"}, headers=NADA)
+
+    assert response.status_code == 404
+
+
+def test_delete_card(client, one_card):
+    response = client.delete("/cards/1")
+
+    assert response.status_code == 204
+    assert client.get("/boards/1/cards").get_json() == []
+
+
+def test_delete_card_with_likes(client, one_card):
+    db.session.add(Like(user=User.from_email("nada@example.com"), card_id=1))
+    db.session.commit()
+
+    response = client.delete("/cards/1")
+
+    assert response.status_code == 204
+    assert db.session.scalars(db.select(Like)).all() == []
+
+
+def test_delete_card_not_found(client):
+    response = client.delete("/cards/1")
+
+    assert response.status_code == 404
+
+
+def test_like_card(client, one_card):
+    response = client.patch("/cards/1/like", headers={"X-User-Email": "nada@example.com"})
+
+    assert response.status_code == 200
+    assert response.get_json()["likes_count"] == 1
+    assert response.get_json()["liked_by_me"] is True
+
+
+def test_like_card_twice_unlikes(client, one_card):
+    headers = {"X-User-Email": "nada@example.com"}
+    client.patch("/cards/1/like", headers=headers)
+
+    response = client.patch("/cards/1/like", headers=headers)
+
+    assert response.status_code == 200
+    assert response.get_json()["likes_count"] == 0
+    assert response.get_json()["liked_by_me"] is False
+
+
+def test_like_card_by_two_users(client, one_card):
+    client.patch("/cards/1/like", headers={"X-User-Email": "nada@example.com"})
+
+    response = client.patch("/cards/1/like", headers={"X-User-Email": "jie@example.com"})
+
+    assert response.get_json()["likes_count"] == 2
+    assert response.get_json()["liked_by_me"] is True
+
+
+def test_unlike_removes_duplicate_likes(client, one_card):
+    nada = User.from_email("nada@example.com")
+    db.session.add(Like(user=nada, card_id=1))
+    db.session.add(Like(user=nada, card_id=1))
+    db.session.commit()
+
+    response = client.patch("/cards/1/like", headers={"X-User-Email": "nada@example.com"})
+
+    assert response.get_json()["likes_count"] == 0
+
+
+def test_like_card_not_logged_in(client, one_card):
+    response = client.patch("/cards/1/like")
+
+    assert response.status_code == 401
+    assert response.get_json()["code"] == "not_logged_in"
+
+
+def test_like_card_not_found(client):
+    response = client.patch("/cards/1/like", headers={"X-User-Email": "nada@example.com"})
+
+    assert response.status_code == 404
+
+
+def test_get_cards_shows_my_like(client, one_card):
+    headers = {"X-User-Email": "nada@example.com"}
+    client.patch("/cards/1/like", headers=headers)
+
+    response = client.get("/boards/1/cards", headers=headers)
+
+    assert response.get_json()[0]["likes_count"] == 1
+    assert response.get_json()[0]["liked_by_me"] is True
+
+
+def test_get_cards_someone_else_liked(client, one_card):
+    client.patch("/cards/1/like", headers={"X-User-Email": "nada@example.com"})
+
+    response = client.get("/boards/1/cards", headers={"X-User-Email": "jie@example.com"})
+
+    assert response.get_json()[0]["likes_count"] == 1
+    assert response.get_json()[0]["liked_by_me"] is False
+
+
+def test_get_cards_unknown_email_does_not_create_user(client, one_card):
+    response = client.get("/boards/1/cards", headers={"X-User-Email": "new@example.com"})
+
+    assert response.status_code == 200
+    assert response.get_json()[0]["liked_by_me"] is False
+    assert db.session.scalar(db.select(User).where(User.email == "new@example.com")) is None

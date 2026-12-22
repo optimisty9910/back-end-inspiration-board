@@ -1,8 +1,11 @@
 from datetime import datetime
-from flask import abort, make_response
-from sqlalchemy import inspect, String, Integer, Float, Boolean, DateTime
 
+from flask import abort, make_response, request
+from sqlalchemy import Boolean, DateTime, Float, Integer, String, inspect
+
+from ..constants import USER_EMAIL_HEADER
 from ..db import db
+from ..models.user import User
 
 def quiet_success_response():
     return make_response(status=204, mimetype="application/json")
@@ -41,6 +44,42 @@ def validate_required_strings(data, fields):
             "invalid_data",
             f"Missing or blank required field(s): {', '.join(missing)}.",
         )
+
+
+def get_current_user():
+    """Return the user for the email in the X-User-Email header, creating them if new.
+
+    Temporary until real login exists: only the helpers in this file will need to change.
+    """
+    email = get_header_email()
+    if not email:
+        error_response(401, "not_logged_in", "You are not logged in.")
+    if "@" not in email:
+        error_response(400, "invalid_email", f"{email} is not a valid email.")
+
+    user = db.session.scalar(db.select(User).where(User.email == email))
+    if user is None:
+        user = User.from_email(email)
+        db.session.add(user)
+        db.session.commit()
+
+    return user
+
+
+def find_current_user():
+    """For read routes: return the user from the header, or None.
+
+    Unlike get_current_user, it never fails and never creates a user.
+    """
+    email = get_header_email()
+    if not email:
+        return None
+    return db.session.scalar(db.select(User).where(User.email == email))
+
+
+def get_header_email():
+    return request.headers.get(USER_EMAIL_HEADER, "").strip().lower()
+
 
 def create_model(cls, model_data):
     try:

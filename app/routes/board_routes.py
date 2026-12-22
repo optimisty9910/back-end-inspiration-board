@@ -1,13 +1,13 @@
 from flask import Blueprint, request
 
-from ..constants import MAX_MESSAGE_LENGTH
+from ..constants import MAX_MESSAGE_LENGTH, MAX_TITLE_LENGTH
 from ..db import db
 from ..models.board import Board
 from ..models.card import Card
 from .route_utilities import (
-    error_response,
     find_current_user,
     get_current_user,
+    validate_max_length,
     validate_model,
     validate_required_strings,
 )
@@ -27,8 +27,10 @@ def create_board():
     user = get_current_user()
     data = request.get_json(silent=True)
     validate_required_strings(data, ["title"])
+    title = data["title"].strip()
+    validate_max_length(title, MAX_TITLE_LENGTH, "title")
 
-    board = Board.from_dict({"title": data["title"], "user_id": user.id})
+    board = Board.from_dict({"title": title, "user_id": user.id})
     db.session.add(board)
     db.session.commit()
 
@@ -57,12 +59,7 @@ def create_card(board_id):
     validate_required_strings(data, ["message"])
 
     message = data["message"].strip()
-    if len(message) > MAX_MESSAGE_LENGTH:
-        error_response(
-            400,
-            "invalid_data",
-            f"Message must be {MAX_MESSAGE_LENGTH} characters or fewer.",
-        )
+    validate_max_length(message, MAX_MESSAGE_LENGTH, "message")
 
     card = Card.from_dict({"message": message, "board_id": board.id, "user_id": user.id})
     db.session.add(card)

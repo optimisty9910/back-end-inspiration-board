@@ -45,3 +45,20 @@ def test_create_board_not_logged_in(client):
 
     assert response.status_code == 401
     assert response.get_json()["code"] == "not_logged_in"
+
+
+def test_create_board_title_too_long(client):
+    response = client.post(
+        "/boards", json={"title": "a" * 41}, headers={"X-User-Email": "nada@example.com"}
+    )
+
+    assert response.status_code == 400
+    assert response.get_json()["code"] == "invalid_data"
+
+
+def test_create_board_title_at_max_length(client):
+    response = client.post(
+        "/boards", json={"title": "a" * 40}, headers={"X-User-Email": "nada@example.com"}
+    )
+
+    assert response.status_code == 201

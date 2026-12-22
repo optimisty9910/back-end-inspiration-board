@@ -2,6 +2,8 @@ from app.db import db
 from app.models.like import Like
 from app.models.user import User
 
+NADA = {"X-User-Email": "nada@example.com"}
+
 
 def test_get_cards_for_board(client, one_card):
     response = client.get("/boards/1/cards")
@@ -26,27 +28,39 @@ def test_get_cards_board_not_found(client):
 
 
 def test_create_card(client, one_board):
-    response = client.post("/boards/1/cards", json={"message": "Effort won't betray you"})
+    response = client.post(
+        "/boards/1/cards",
+        json={"message": "Effort won't betray you"},
+        headers={"X-User-Email": "nada@example.com"},
+    )
 
     assert response.status_code == 201
     assert response.get_json()["message"] == "Effort won't betray you"
     assert response.get_json()["board_id"] == 1
+    assert response.get_json()["user_id"] == 2
+
+
+def test_create_card_not_logged_in(client, one_board):
+    response = client.post("/boards/1/cards", json={"message": "Hello"})
+
+    assert response.status_code == 401
+    assert response.get_json()["code"] == "not_logged_in"
 
 
 def test_create_card_blank_message(client, one_board):
-    response = client.post("/boards/1/cards", json={"message": ""})
+    response = client.post("/boards/1/cards", json={"message": ""}, headers=NADA)
 
     assert response.status_code == 400
 
 
 def test_create_card_message_too_long(client, one_board):
-    response = client.post("/boards/1/cards", json={"message": "a" * 41})
+    response = client.post("/boards/1/cards", json={"message": "a" * 41}, headers=NADA)
 
     assert response.status_code == 400
 
 
 def test_create_card_board_not_found(client):
-    response = client.post("/boards/1/cards", json={"message": "Hello"})
+    response = client.post("/boards/1/cards", json={"message": "Hello"}, headers=NADA)
 
     assert response.status_code == 404
 

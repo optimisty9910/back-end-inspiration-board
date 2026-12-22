@@ -51,7 +51,7 @@ def get_cards_for_board(board_id):
 
 @bp.post("/<board_id>/cards")
 def create_card(board_id):
-    # TODO: return 401 when not logged in, once auth is done.
+    user = get_current_user()
     board = validate_model(Board, board_id)
     data = request.get_json(silent=True)
     validate_required_strings(data, ["message"])
@@ -64,7 +64,7 @@ def create_card(board_id):
             f"Message must be {MAX_MESSAGE_LENGTH} characters or fewer.",
         )
 
-    card = Card.from_dict({"message": message, "board_id": board.id})
+    card = Card.from_dict({"message": message, "board_id": board.id, "user_id": user.id})
     db.session.add(card)
     db.session.commit()
 

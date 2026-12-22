@@ -1,3 +1,6 @@
+import pytest
+from sqlalchemy.exc import IntegrityError
+
 from app.db import db
 from app.models.like import Like
 from app.models.user import User
@@ -116,15 +119,13 @@ def test_like_card_by_two_users(client, one_card):
     assert response.get_json()["liked_by_me"] is True
 
 
-def test_unlike_removes_duplicate_likes(client, one_card):
+def test_database_allows_one_like_per_user_per_card(client, one_card):
     nada = User.from_email("nada@example.com")
     db.session.add(Like(user=nada, card_id=1))
     db.session.add(Like(user=nada, card_id=1))
-    db.session.commit()
 
-    response = client.patch("/cards/1/like", headers={"X-User-Email": "nada@example.com"})
-
-    assert response.get_json()["likes_count"] == 0
+    with pytest.raises(IntegrityError):
+        db.session.commit()
 
 
 def test_like_card_not_logged_in(client, one_card):

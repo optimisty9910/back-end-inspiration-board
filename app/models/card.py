@@ -26,6 +26,7 @@ class Card(db.Model):
             "likes_count": len(self.likes),
             "liked_by_me": self.is_liked_by(user),
             "user_id": self.user_id,
+            "author": self.user.username if self.user else None,
             "board_id": self.board_id,
         }
 

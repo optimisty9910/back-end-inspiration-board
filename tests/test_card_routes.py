@@ -19,6 +19,7 @@ def test_get_cards_for_board(client, one_card):
             "likes_count": 0,
             "liked_by_me": False,
             "user_id": None,
+            "author": None,
             "board_id": 1,
         }
     ]
@@ -41,6 +42,7 @@ def test_create_card(client, one_board):
     assert response.get_json()["message"] == "Effort won't betray you"
     assert response.get_json()["board_id"] == 1
     assert response.get_json()["user_id"] == 2
+    assert response.get_json()["author"] == "nada"
 
 
 def test_create_card_not_logged_in(client, one_board):

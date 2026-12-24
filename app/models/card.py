@@ -26,6 +26,8 @@ class Card(db.Model):
             "likes_count": len(self.likes),
             "liked_by_me": self.is_liked_by(user),
             "user_id": self.user_id,
+            "author": self.user.username if self.user else None,
+            "can_delete": self.can_be_deleted_by(user),
             "board_id": self.board_id,
         }
 
@@ -41,3 +43,8 @@ class Card(db.Model):
         if user is None:
             return False
         return any(like.user_id == user.id for like in self.likes)
+
+    def can_be_deleted_by(self, user):
+        if user is None:
+            return False
+        return user.id in (self.user_id, self.board.user_id)

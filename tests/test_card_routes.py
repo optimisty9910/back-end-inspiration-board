@@ -19,6 +19,8 @@ def test_get_cards_for_board(client, one_card):
             "likes_count": 0,
             "liked_by_me": False,
             "user_id": None,
+            "author": None,
+            "can_delete": False,
             "board_id": 1,
         }
     ]
@@ -41,6 +43,8 @@ def test_create_card(client, one_board):
     assert response.get_json()["message"] == "Effort won't betray you"
     assert response.get_json()["board_id"] == 1
     assert response.get_json()["user_id"] == 2
+    assert response.get_json()["author"] == "nada"
+    assert response.get_json()["can_delete"] is True
 
 
 def test_create_card_not_logged_in(client, one_board):
@@ -270,3 +274,36 @@ def test_get_cards_unknown_email_does_not_create_user(client, one_card):
     assert response.status_code == 200
     assert response.get_json()[0]["liked_by_me"] is False
     assert db.session.scalar(db.select(User).where(User.email == "new@example.com")) is None
+
+
+def test_card_creator_can_delete(client, one_board):
+    nada_card(client)
+
+    response = client.get("/boards/1/cards", headers=NADA)
+
+    assert response.get_json()[0]["can_delete"] is True
+
+
+def test_board_owner_can_delete_others_cards(client, one_board):
+    nada_card(client)
+
+    response = client.get("/boards/1/cards", headers=ADA)
+
+    assert response.get_json()[0]["can_delete"] is True
+
+
+def test_other_user_cannot_delete(client, one_board):
+    card_id = nada_card(client)
+    client.patch(f"/cards/{card_id}/like", headers=JIE)
+
+    response = client.get("/boards/1/cards", headers=JIE)
+
+    assert response.get_json()[0]["can_delete"] is False
+
+
+def test_logged_out_cannot_delete(client, one_board):
+    nada_card(client)
+
+    response = client.get("/boards/1/cards")
+
+    assert response.get_json()[0]["can_delete"] is False

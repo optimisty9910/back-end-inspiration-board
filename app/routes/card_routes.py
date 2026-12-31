@@ -40,7 +40,7 @@ def delete_card(card_id):
     card = validate_model(Card, card_id)
 
     # The card's creator or the board's owner may delete it.
-    if user.id not in (card.user_id, card.board.user_id):
+    if not card.can_be_deleted_by(user):
         error_response(403, "forbidden", "You can only delete your own cards.")
 
     for like in card.likes:

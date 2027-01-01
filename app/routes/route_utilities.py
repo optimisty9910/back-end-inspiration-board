@@ -1,4 +1,6 @@
 from datetime import datetime
+import os
+import requests
 
 from flask import abort, make_response, request
 from sqlalchemy import Boolean, DateTime, Float, Integer, String, inspect
@@ -156,3 +158,17 @@ def update_model(model, updated_data):
 
     db.session.commit()
     return quiet_success_response()
+
+def notify_slack(card):
+    slack_data = {
+        "channel": os.environ.get("SLACK_CHANNEL"),
+        "text": f"{card.user.username} just created a card with the message {card.message}"
+    }
+    slack_headers = {
+        "Authorization": f"Bearer {os.environ.get('SLACK_TOKEN')}"
+    }
+    requests.post(
+        "https://slack.com/api/chat.postMessage",
+        headers=slack_headers,
+        json=slack_data
+    )

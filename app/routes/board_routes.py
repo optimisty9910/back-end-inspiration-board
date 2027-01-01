@@ -11,6 +11,7 @@ from .route_utilities import (
     validate_max_length,
     validate_model,
     validate_required_strings,
+    notify_slack,
 )
 
 bp = Blueprint("boards_bp", __name__, url_prefix="/boards")
@@ -84,5 +85,7 @@ def create_card(board_id):
     card = Card.from_dict({"message": message, "board_id": board.id, "user_id": user.id})
     db.session.add(card)
     db.session.commit()
+
+    notify_slack(card)
 
     return card.to_dict(user), 201

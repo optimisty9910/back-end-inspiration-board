@@ -1,4 +1,8 @@
+import os
+import uuid
+
 from flask import Blueprint, Response, request
+from werkzeug.utils import secure_filename
 
 from ..constants import MAX_MESSAGE_LENGTH, MAX_TITLE_LENGTH
 from ..db import db
@@ -8,6 +12,10 @@ from .route_utilities import (
     error_response,
     find_current_user,
     get_current_user,
+    validate_image_file,
+    upload_image_to_s3,
+    delete_image_from_s3,
+    build_s3_url,
     validate_max_length,
     validate_model,
     validate_required_strings,
@@ -57,6 +65,11 @@ def delete_board(board_id):
         for like in card.likes:
             db.session.delete(like)
         db.session.delete(card)
+
+    # Delete the image from S3 if it exists
+    bucket = os.environ.get("S3_BUCKET_NAME")
+    image_key = board.image_key
+    delete_image_from_s3(image_key, bucket)
     db.session.delete(board)
     db.session.commit()
 
@@ -86,3 +99,28 @@ def create_card(board_id):
     db.session.commit()
 
     return card.to_dict(user), 201
+
+@bp.post("/<board_id>/image")
+def upload_board_image(board_id):
+    user = get_current_user()
+    board = validate_model(Board, board_id)
+
+    if board.user_id != user.id:
+        error_response(403, "forbidden", "You can only upload images for your own boards.")
+
+    file = request.files.get("file")
+    validate_image_file(file)
+
+    bucket = os.environ.get("S3_BUCKET_NAME")
+    region = os.environ.get("AWS_REGION")
+
+    safe_filename = secure_filename(file.filename)
+    new_key = f"boards/{board.id}/{uuid.uuid4().hex}_{safe_filename}"
+    old_key = board.image_key
+    upload_image_to_s3(file, new_key, old_key, bucket)
+
+    board.image_url = build_s3_url(bucket, region, new_key)
+    board.image_key = new_key
+    db.session.commit()
+
+    return board.to_dict()

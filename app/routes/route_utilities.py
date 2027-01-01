@@ -1,9 +1,11 @@
 from datetime import datetime
-
-from flask import abort, make_response, request
+import os
+import boto3
+from botocore.exceptions import ClientError
+from flask import abort, make_response, request, current_app
 from sqlalchemy import Boolean, DateTime, Float, Integer, String, inspect
 
-from ..constants import USER_EMAIL_HEADER
+from ..constants import ALLOWED_IMAGE_EXTENSIONS, USER_EMAIL_HEADER
 from ..db import db
 from ..models.user import User
 
@@ -55,6 +57,48 @@ def validate_max_length(text, max_length, field):
             f"{field.capitalize()} must be {max_length} characters or fewer.",
         )
 
+def allowed_file(filename):
+    return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_IMAGE_EXTENSIONS
+
+def validate_image_file(file):
+    if not file or file.filename == "":
+        error_response(400, "bad_request", "No image file provided.")
+
+    if not allowed_file(file.filename):
+        error_response(400, "bad_request", "Unsupported image file type.")
+
+s3_client = boto3.client(
+        "s3", 
+        region_name=os.environ.get("AWS_REGION"), 
+        aws_access_key_id=os.environ.get("AWS_ACCESS_KEY_ID"), 
+        aws_secret_access_key=os.environ.get("AWS_SECRET_ACCESS_KEY"),
+    )
+
+def upload_image_to_s3(file, new_key, old_key, bucket):
+    # Delete the old image from S3 if it exists
+    delete_image_from_s3(old_key, bucket)
+
+    s3_client.upload_fileobj(
+            Fileobj=file,
+            Bucket=bucket,
+            Key=new_key,
+            ExtraArgs={
+                "ContentType": file.mimetype or "application/octet-stream",
+            },
+        )
+
+def delete_image_from_s3(old_key, bucket):
+    if old_key:
+        try:
+            s3_client.delete_object(Bucket=bucket, Key=old_key)
+        except ClientError as exc:
+            error_code = exc.response.get("Error", {}).get("Code")
+            if error_code not in {"NoSuchKey", "404"}:
+                current_app.logger.error(f"Failed to delete image from S3: {old_key}, {exc}")
+                return error_response(502, "bad_request", "Failed to delete image from storage.")
+
+def build_s3_url(bucket, region, key):
+    return f"https://{bucket}.s3.{region}.amazonaws.com/{key}"
 
 def get_current_user():
     """Return the user for the email in the X-User-Email header, creating them if new.

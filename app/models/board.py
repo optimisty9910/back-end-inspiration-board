@@ -11,6 +11,8 @@ class Board(db.Model):
     title: Mapped[str] = mapped_column(String)
     user_id: Mapped[int] = mapped_column(ForeignKey("user.id"))
     user: Mapped["User"] = relationship()
+    image_url: Mapped[str | None] = mapped_column(String)
+    image_key: Mapped[str | None] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -22,6 +24,7 @@ class Board(db.Model):
             "title": self.title,
             "owner": self.user.username,
             "user_id": self.user_id,
+            "image_url": self.image_url,
             "created_at": self.created_at.isoformat(),
         }
 

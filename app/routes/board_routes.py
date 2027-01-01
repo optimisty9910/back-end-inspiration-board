@@ -98,7 +98,7 @@ def create_card(board_id):
     db.session.add(card)
     db.session.commit()
 
-    return card.to_dict(), 201
+    return card.to_dict(user), 201
 
 @bp.post("/<board_id>/image")
 def upload_board_image(board_id):
